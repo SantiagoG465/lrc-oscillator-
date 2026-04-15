@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚡ LRC Oscilador • Laboratorio Vivo</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0a0b14;
+    --surface: #121826;
+    --surface2: #1a2238;
+    --border: rgba(100, 180, 255, 0.12);
+    --accent: #64b5ff;
+    --accent2: #4ade80;
+    --accent3: #fb923c;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(100,180,255,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(100,180,255,0.035) 1px, transparent 1px);
+    background-size: 50px 50px;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 5rem;
+  }
+
+  header {
+    text-align: center;
+    padding: 2rem 0 1.5rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 3rem;
+  }
+  .badge-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    background: rgba(100,181,255,0.1);
+    border: 1px solid rgba(100,181,255,0.3);
+    padding: 6px 16px;
+    border-radius: 9999px;
+    letter-spacing: 1.5px;
+  }
+  h1 {
+    font-size: clamp(2.8rem, 7vw, 4.2rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    background: linear-gradient(90deg, #e2e8f0, #64b5ff, #a5b4fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.05;
+    margin: 1rem 0 0.5rem;
+  }
+  .subtitle {
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 580px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  .section { margin-bottom: 4.5rem; }
+  .sec-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .sec-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, var(--accent), transparent);
+  }
+  .sec-title {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.8rem;
+  }
+
+  /* === SECCIÓN 02 MEJORADA === */
+  .lab-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 1.2rem;
+  }
+  .lab-icon {
+    font-size: 28px;
+  }
+
+  .circuit-wrap {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 2.2rem 2rem;
+    margin-bottom: 2rem;
+    position: relative;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  }
+  .circuit-svg {
+    width: 100%;
+    max-width: 620px;
+    margin: 0 auto;
+    display: block;
+    filter: drop-shadow(0 15px 30px rgba(99,179,237,0.35));
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+    margin-bottom: 2.2rem;
+  }
+  .ctrl {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 1.5rem;
+    transition: all 0.3s;
+  }
+  .ctrl:hover {
+    border-color: var(--accent);
+    transform: translateY(-3px);
+  }
+  .ctrl-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .ctrl-name {
+    font-size: 13.5px;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+  .ctrl-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 7px;
+    background: rgba(99,179,237,0.18);
+    border-radius: 999px;
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 18px rgba(99,179,237,0.8);
+    border: 3px solid #0a0b14;
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 16px;
+    margin-bottom: 2rem;
+  }
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 1.4rem 1rem;
+    text-align: center;
+    transition: all 0.3s;
+  }
+  .metric.hi {
+    border-color: var(--accent);
+    background: rgba(100,181,255,0.09);
+    box-shadow: 0 0 25px rgba(100,181,255,0.18);
+  }
+  .mlabel {
+    font-size: 11.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .mval {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    font-weight: 700;
+    margin-top: 8px;
+  }
+
+  .badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13.5px;
+    padding: 7px 20px;
+    border-radius: 9999px;
+    font-weight: 600;
+  }
+  .badge-sub { background: rgba(74,222,128,0.15); color: #4ade80; border: 1px solid #4ade80; }
+  .badge-over { background: rgba(251,146,60,0.15); color: #fb923c; border: 1px solid #fb923c; }
+  .badge-crit { background: rgba(100,181,255,0.15); color: #64b5ff; border: 1px solid #64b5ff; }
+
+  .chart-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 1.8rem;
+  }
+  .chart-wrap {
+    position: relative;
+    height: 270px;
+  }
+
+  /* Resto de estilos (fórmulas, historia, quiz, footer) permanecen iguales */
+  .formula-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+  .fcard {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.6rem;
+    position: relative;
+  }
+  .fcard:hover { transform: translateY(-6px); border-color: var(--accent); }
+  .flabel { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  .fformula { font-family: 'JetBrains Mono', monospace; font-size: 18px; color: #a5b4fc; font-weight: 600; margin-bottom: 12px; }
+  .fdesc { font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+
+  .story {
+    background: var(--surface);
+    border-left: 5px solid var(--accent);
+    border-radius: 16px;
+    padding: 2rem;
+    font-size: 15.5px;
+    line-height: 1.8;
+    color: #cbd5e1;
+  }
+  .story strong { color: white; }
+
+  .quiz-q {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.8rem;
+    margin-bottom: 1.5rem;
+  }
+  .quiz-q:hover { border-color: var(--accent); }
+  .qnum { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent); margin-bottom: 10px; letter-spacing: 1px; }
+  .qtext { font-size: 16px; font-weight: 500; line-height: 1.5; margin-bottom: 1.2rem; color: var(--text); }
+  .quiz-opts { display: flex; flex-direction: column; gap: 10px; }
+  .qopt {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    font-size: 14.5px;
+    color: #cbd5e1;
+    transition: all 0.2s;
+  }
+  .qopt:hover { background: rgba(100,181,255,0.08); border-color: var(--accent); }
+  .qopt.correct { background: rgba(74,222,128,0.12); border-color: #4ade80; color: #4ade80; }
+  .qopt.wrong { background: rgba(251,146,60,0.12); border-color: #fb923c; color: #fb923c; }
+  .feedback { display: none; margin-top: 12px; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.6; }
+  .feedback.show { display: block; }
+  .fb-ok { background: rgba(74,222,128,0.15); color: #4ade80; border: 1px solid rgba(74,222,128,0.4); }
+  .fb-no { background: rgba(251,146,60,0.15); color: #fb923c; border: 1px solid rgba(251,146,60,0.4); }
+
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 2rem;
+    padding: 1.4rem 1.8rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+  .score-label { font-size: 15px; color: var(--muted); }
+  .score-num { font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 700; color: var(--accent); }
+  .score-msg { font-size: 15px; color: var(--muted); flex: 1; }
+
+  .footer {
+    text-align: center;
+    padding: 4rem 0 2rem;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+  }
+
+  @media (max-width: 640px) {
+    .controls { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <div class="badge-top">⚡ ECUACIONES DIFERENCIALES • PROYECTO INTEGRADOR</div>
+    <h1>Circuito LRC<br>en Serie</h1>
+    <p class="subtitle">Un sistema que respira electricidad. Oscila, se amortigua y resuena como un péndulo cuántico.</p>
+  </header>
+
+  <!-- 01 MODELO MATEMÁTICO -->
+  <div class="section">
+    <div class="sec-label">01 • FUNDAMENTOS</div>
+    <div class="sec-title">La ecuación que lo gobierna todo</div>
+    <div class="formula-grid">
+      <div class="fcard">
+        <div class="flabel">Ecuación Diferencial</div>
+        <div class="fformula">L q'' + R q' + q/C = V(t)</div>
+        <div class="fdesc">La carga eléctrica sigue la misma dinámica que un resorte con fricción.</div>
+      </div>
+      <div class="fcard">
+        <div class="flabel">Frecuencia Natural</div>
+        <div class="fformula">ω₀ = 1 / √(LC)</div>
+        <div class="fdesc">El ritmo al que quiere vibrar el circuito sin resistencia.</div>
+      </div>
+      <div class="fcard">
+        <div class="flabel">Amortiguamiento</div>
+        <div class="fformula">α = R / (2L)</div>
+        <div class="fdesc">Cuánta energía se pierde por segundo como calor.</div>
+      </div>
+      <div class="fcard">
+        <div class="flabel">Factor de Calidad</div>
+        <div class="fformula">Q = ω₀L / R</div>
+        <div class="fdesc">Cuanto mayor sea Q, más selectivo y “limpio” es el resonador.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 02 LABORATORIO INTERACTIVO - VERSIÓN MEJORADA -->
+  <div class="section">
+    <div class="sec-label">02 • LABORATORIO INTERACTIVO</div>
+    <div class="lab-header">
+      <span class="lab-icon">🧪</span>
+      <div class="sec-title" style="margin-bottom:0;">Juega con la física en tiempo real</div>
+    </div>
+    <p style="color:var(--muted); font-size:15.5px; max-width:680px; margin-bottom:2rem;">
+      Mueve los sliders y observa cómo cambia el comportamiento del circuito. 
+      ¿Puedes encontrar el punto de resonancia perfecta?
+    </p>
+
+    <div class="circuit-wrap">
+      <svg class="circuit-svg" viewBox="0 0 620 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- Fondo del circuito -->
+        <rect x="50" y="50" width="520" height="100" rx="25" fill="#1a2238" opacity="0.7"/>
+        
+        <!-- Líneas de conexión -->
+        <line x1="90" y1="80" x2="530" y2="80" stroke="#63b3ed" stroke-width="4" opacity="0.8"/>
+        <line x1="90" y1="120" x2="530" y2="120" stroke="#63b3ed" stroke-width="4" opacity="0.8"/>
+        
+        <!-- Inductor L -->
+        <rect x="140" y="58" width="105" height="38" rx="10" fill="#1e2937" stroke="#64b5ff" stroke-width="4"/>
+        <text x="192" y="82" text-anchor="middle" font-family="JetBrains Mono" font-size="17" fill="#64b5ff" font-weight="700">L</text>
+        <text x="192" y="105" text-anchor="middle" font-size="11" fill="#94a3b8">Inductor</text>
+        
+        <!-- Resistor R -->
+        <rect x="275" y="58" width="105" height="38" rx="10" fill="#1e2937" stroke="#4ade80" stroke-width="4"/>
+        <text x="327" y="82" text-anchor="middle" font-family="JetBrains Mono" font-size="17" fill="#4ade80" font-weight="700">R</text>
+        <text x="327" y="105" text-anchor="middle" font-size="11" fill="#94a3b8">Resistor</text>
+        
+        <!-- Capacitor C -->
+        <rect x="410" y="58" width="105" height="38" rx="10" fill="#1e2937" stroke="#fb923c" stroke-width="4"/>
+        <text x="462" y="82" text-anchor="middle" font-family="JetBrains Mono" font-size="17" fill="#fb923c" font-weight="700">C</text>
+        <text x="462" y="105" text-anchor="middle" font-size="11" fill="#94a3b8">Capacitor</text>
+        
+        <!-- Fuente de voltaje -->
+        <circle cx="90" cy="100" r="26" fill="none" stroke="#f87171" stroke-width="4"/>
+        <text x="90" y="97" text-anchor="middle" font-size="13" fill="#f87171" font-weight="700">V(t)</text>
+        
+        <!-- Flecha de corriente animada -->
+        <path d="M520 80 Q550 80 570 100 Q550 120 520 120" fill="none" stroke="#64b5ff" stroke-width="5" stroke-dasharray="15 10" opacity="0.95">
+          <animate attributeName="stroke-dashoffset" values="0;-50" dur="1.4s" repeatCount="indefinite"/>
+        </path>
+        <text x="545" y="72" font-size="12" fill="#64b5ff" opacity="0.8">i(t)</text>
+      </svg>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl">
+        <div class="ctrl-header">
+          <span class="ctrl-name">Inductancia L</span>
+          <span class="ctrl-val" id="Lval" style="color:#64b5ff">0.50 H</span>
+        </div>
+        <input type="range" id="L" min="0.01" max="2" step="0.01" value="0.5">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-header">
+          <span class="ctrl-name">Resistencia R</span>
+          <span class="ctrl-val" id="Rval" style="color:#4ade80">20 Ω</span>
+        </div>
+        <input type="range" id="R" min="1" max="250" step="1" value="20">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-header">
+          <span class="ctrl-name">Capacitancia C</span>
+          <span class="ctrl-val" id="Cval" style="color:#fb923c">10 mF</span>
+        </div>
+        <input type="range" id="C" min="1" max="100" step="1" value="10">
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric hi">
+        <div class="mlabel">ω₀ Resonancia</div>
+        <div class="mval" id="w0val">— rad/s</div>
+      </div>
+      <div class="metric">
+        <div class="mlabel">α Amortiguamiento</div>
+        <div class="mval" id="aval">—</div>
+      </div>
+      <div class="metric">
+        <div class="mlabel">Factor Q</div>
+        <div class="mval" id="qval">—</div>
+      </div>
+      <div class="metric">
+        <div class="mlabel">Régimen</div>
+        <div class="mval" id="regimeval">—</div>
+      </div>
+    </div>
+
+    <div style="margin: 1.8rem 0 2rem;">
+      <span class="badge badge-sub" id="regbadge">SUBAMORTIGUADO</span>
+      <span id="regdesc" style="margin-left:14px; color:var(--muted); font-size:15.5px; font-weight:500;"></span>
+    </div>
+
+    <div class="chart-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.2rem;">
+        <span style="font-family:JetBrains Mono; color:var(--muted); font-size:14px;">Respuesta de corriente • i(t)</span>
+        <span id="chartinfo" style="color:#64b5ff; font-size:14px; font-weight:500;"></span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="lrcChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- 03 HISTORIA (sin cambios) -->
+  <div class="section">
+    <div class="sec-label">03 • ANALOGÍA VIVIENTE</div>
+    <div class="sec-title">¿Qué siente una carga eléctrica?</div>
+    <div class="story">
+      <p><strong>Imagina que eres una partícula de carga.</strong> El capacitor es tu cama de energía potencial. El inductor es tu pereza (inercia). La resistencia es el viento en contra que te roba energía.</p>
+      <p>Cuando la resistencia es baja, rebotás como un columpio — <strong>subamortiguado</strong>. Si subís mucho la resistencia, te detenés casi sin moverte — <strong>sobreamortiguado</strong>. Existe un punto mágico donde llegás al equilibrio más rápido posible: el régimen <strong>críticamente amortiguado</strong>.</p>
+      <p>Este principio es el que usan las radios para sintonizar exactamente la estación que querés.</p>
+    </div>
+  </div>
+
+  <!-- 04 QUIZ (completo, sin cambios) -->
+  <div class="section">
+    <div class="sec-label">04 • PON A PRUEBA TU COMPRENSIÓN</div>
+    <div class="sec-title">¿Cuánto entendiste del circuito LRC?</div>
+
+    <div class="quiz-q">
+      <div class="qnum">Pregunta 01</div>
+      <div class="qtext">¿Qué representa la frecuencia de resonancia ω₀ = 1/√(LC)?</div>
+      <div class="quiz-opts">
+        <button class="qopt" onclick="answer(this,'q1',false)">La frecuencia a la que la resistencia es máxima</button>
+        <button class="qopt" onclick="answer(this,'q1',true)">La frecuencia natural de oscilación del sistema sin amortiguamiento</button>
+        <button class="qopt" onclick="answer(this,'q1',false)">La frecuencia donde el inductor y capacitor se cancelan parcialmente</button>
+        <button class="qopt" onclick="answer(this,'q1',false)">La frecuencia máxima que puede manejar el circuito</button>
+      </div>
+      <div class="feedback" id="fb-q1"></div>
+    </div>
+
+    <div class="quiz-q">
+      <div class="qnum">Pregunta 02</div>
+      <div class="qtext">En L·q'' + R·q' + q/C = 0, ¿cuál término representa la "fricción" del sistema?</div>
+      <div class="quiz-opts">
+        <button class="qopt" onclick="answer(this,'q2',false)">L·q'' — la inductancia por la segunda derivada</button>
+        <button class="qopt" onclick="answer(this,'q2',true)">R·q' — la resistencia proporcional a la velocidad de cambio</button>
+        <button class="qopt" onclick="answer(this,'q2',false)">q/C — la carga dividida la capacitancia</button>
+        <button class="qopt" onclick="answer(this,'q2',false)">No hay fricción en circuitos eléctricos</button>
+      </div>
+      <div class="feedback" id="fb-q2"></div>
+    </div>
+
+    <div class="quiz-q">
+      <div class="qnum">Pregunta 03</div>
+      <div class="qtext">Si aumentás la resistencia R, ¿qué le pasa a la oscilación de la corriente?</div>
+      <div class="quiz-opts">
+        <button class="qopt" onclick="answer(this,'q3',false)">Oscila más rápido con mayor amplitud</button>
+        <button class="qopt" onclick="answer(this,'q3',false)">No cambia porque R no afecta ω₀</button>
+        <button class="qopt" onclick="answer(this,'q3',true)">Se amortigua más rápido hasta desaparecer la oscilación</button>
+        <button class="qopt" onclick="answer(this,'q3',false)">La frecuencia aumenta pero la amplitud baja</button>
+      </div>
+      <div class="feedback" id="fb-q3"></div>
+    </div>
+
+    <div class="quiz-q">
+      <div class="qnum">Pregunta 04</div>
+      <div class="qtext">¿En qué aplicación real se usa la resonancia del circuito LRC?</div>
+      <div class="quiz-opts">
+        <button class="qopt" onclick="answer(this,'q4',false)">En baterías para almacenar energía DC</button>
+        <button class="qopt" onclick="answer(this,'q4',true)">En radios para sintonizar una frecuencia específica</button>
+        <button class="qopt" onclick="answer(this,'q4',false)">En transformadores para subir el voltaje</button>
+        <button class="qopt" onclick="answer(this,'q4',false)">En fusibles para proteger el circuito</button>
+      </div>
+      <div class="feedback" id="fb-q4"></div>
+    </div>
+
+    <div class="score-row">
+      <span class="score-label">Tu puntaje final:</span>
+      <span class="score-num" id="scorenum">0 / 4</span>
+      <span class="score-msg" id="scoremsg"></span>
+    </div>
+  </div>
+
+  <div class="footer">
+    Proyecto Integrador • Ecuaciones Diferenciales • 2026<br>
+    <span style="opacity:0.7;">Hecho con física, código y un poco de magia eléctrica ⚡</span>
+  </div>
+</div>
+
+<script>
+/* === JAVASCRIPT (sin cambios importantes) === */
+const feedbacks = {
+  q1: { ok: "¡Correcto! ω₀ es la frecuencia natural de oscilación del sistema LC.", no: "Incorrecto. ω₀ describe la frecuencia natural sin amortiguamiento." },
+  q2: { ok: "Exacto. R·q' es el término de amortiguamiento.", no: "Incorrecto. R·q' actúa como fricción." },
+  q3: { ok: "¡Bien! Mayor R hace que la oscilación se amortigüe más rápido.", no: "Incorrecto. Prueba moviendo el slider de R." },
+  q4: { ok: "Correcto. La resonancia LRC se usa en radios para sintonizar frecuencias.", no: "Incorrecto. Es justamente para sintonizar estaciones específicas." }
+};
+
+let scores = {}, answered = {};
+
+function answer(el, qid, isOk) {
+  if (answered[qid]) return;
+  answered[qid] = true;
+  const opts = el.closest('.quiz-opts').querySelectorAll('.qopt');
+  opts.forEach(o => { o.style.cursor = 'default'; o.onclick = null; });
+
+  const fb = document.getElementById('fb-' + qid);
+  if (isOk) {
+    el.classList.add('correct');
+    fb.textContent = feedbacks[qid].ok;
+    fb.className = 'feedback show fb-ok';
+    scores[qid] = 1;
+  } else {
+    el.classList.add('wrong');
+    fb.textContent = feedbacks[qid].no;
+    fb.className = 'feedback show fb-no';
+    scores[qid] = 0;
+  }
+  updateScore();
+}
+
+function updateScore() {
+  const total = Object.values(scores).reduce((a,b) => a+b, 0);
+  document.getElementById('scorenum').textContent = `${total} / 4`;
+  if (Object.keys(scores).length === 4) {
+    const msgs = ["Puedes mejorar...", "¡No está mal!", "¡Muy bien!", "¡Excelente!", "¡Eres un crack del LRC!"];
+    document.getElementById('scoremsg').textContent = msgs[total];
+  }
+}
+
+let chart;
+function update() {
+  const L = parseFloat(document.getElementById('L').value);
+  const R = parseFloat(document.getElementById('R').value);
+  const C = parseFloat(document.getElementById('C').value) / 1000;
+
+  document.getElementById('Lval').textContent = L.toFixed(2) + ' H';
+  document.getElementById('Rval').textContent = R.toFixed(0) + ' Ω';
+  document.getElementById('Cval').textContent = (C*1000).toFixed(0) + ' mF';
+
+  const w0 = 1 / Math.sqrt(L * C);
+  const alpha = R / (2 * L);
+  const Q = (w0 * L) / R;
+
+  document.getElementById('w0val').textContent = w0.toFixed(1) + ' rad/s';
+  document.getElementById('aval').textContent = alpha.toFixed(2);
+  document.getElementById('qval').textContent = Q.toFixed(2);
+
+  const badge = document.getElementById('regbadge');
+  const desc = document.getElementById('regdesc');
+  const rv = document.getElementById('regimeval');
+
+  if (alpha < w0 * 0.98) {
+    badge.className = 'badge badge-sub'; badge.textContent = 'SUBAMORTIGUADO';
+    desc.textContent = 'La corriente oscila y se atenúa gradualmente';
+    rv.textContent = 'Sub'; rv.style.color = '#4ade80';
+    document.getElementById('chartinfo').textContent = '¡Está oscilando!';
+  } else if (alpha > w0 * 1.02) {
+    badge.className = 'badge badge-over'; badge.textContent = 'SOBREAMORTIGUADO';
+    desc.textContent = 'La corriente decae sin oscilar';
+    rv.textContent = 'Sobre'; rv.style.color = '#fb923c';
+    document.getElementById('chartinfo').textContent = 'Sin oscilación';
+  } else {
+    badge.className = 'badge badge-crit'; badge.textContent = 'CRÍTICO';
+    desc.textContent = 'Retorno al equilibrio más rápido';
+    rv.textContent = 'Crítico'; rv.style.color = '#64b5ff';
+    document.getElementById('chartinfo').textContent = 'Perfectamente equilibrado';
+  }
+
+  // Simulación
+  const tMax = Math.max(12 * L / R, 6 * Math.PI / w0, 0.1);
+  const steps = 700;
+  const dt = tMax / steps;
+  let q = 1.0, i_val = 0;
+  const labels = [], data = [];
+
+  for (let k = 0; k <= steps; k++) {
+    if (k % 5 === 0) {
+      labels.push((k * dt).toFixed(2));
+      data.push(parseFloat(i_val.toFixed(4)));
+    }
+    const q2 = (-R * i_val - q / C) / L;
+    i_val += q2 * dt;
+    q += i_val * dt;
+  }
+
+  if (chart) {
+    chart.data.labels = labels;
+    chart.data.datasets[0].data = data;
+    chart.update('none');
+  } else {
+    chart = new Chart(document.getElementById('lrcChart'), {
+      type: 'line',
+      data: { labels, datasets: [{ label: 'i(t)', data, borderColor: '#64b5ff', backgroundColor: 'rgba(100,181,255,0.08)', borderWidth: 2.5, tension: 0.35, pointRadius: 0 }] },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: 'rgba(100,181,255,0.06)' }, ticks: { color: '#94a3b8' } },
+          y: { grid: { color: 'rgba(100,181,255,0.06)' }, ticks: { color: '#94a3b8' } }
+        }
+      }
+    });
+  }
+}
+
+['L','R','C'].forEach(id => document.getElementById(id).addEventListener('input', update));
+update();
+</script>
+</body>
+</html>
